@@ -40,6 +40,14 @@ to the EU host.
 
 ## Choosing a model
 
+With the Otari CLI, run `otari setup --tool hermes` and start with
+`otari hermes`. The launcher passes coding models and your personal
+additions in `OTARI_MODELS`. You can also set that comma-separated list
+for a single manual launch. The picker keeps that order and skips IDs
+the gateway no longer serves to the key. Without a list, normal discovery
+is unchanged. The list only affects the picker. The gateway enforces access.
+
+
 The model id is whatever your gateway's catalog lists: a routed id such as `openai/gpt-4o`, a pinned
 `provider:model` selector such as `anthropic:claude-sonnet-4-6`, or the name of a routing policy.
 

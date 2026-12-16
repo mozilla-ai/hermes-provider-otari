@@ -8,6 +8,7 @@ key may use.
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from providers import register_provider
@@ -31,6 +32,17 @@ def wire_effort(reasoning_config: dict | None) -> str | None:
 
 class OtariProfile(ProviderProfile):
     """Otari gateway: top-level ``reasoning_effort``, never ``none``."""
+
+    def fetch_models(
+        self, *, api_key: str | None = None, base_url: str | None = None, timeout: float = 8.0
+    ) -> list[str] | None:
+        """Keep the launcher's order, restricted to models this credential still serves."""
+        live = super().fetch_models(api_key=api_key, base_url=base_url, timeout=timeout)
+        selected = os.getenv("OTARI_MODELS", "").strip()
+        if not live or not selected:
+            return live
+        allowed = set(live)
+        return list(dict.fromkeys(name for name in map(str.strip, selected.split(",")) if name in allowed))
 
     def build_api_kwargs_extras(
         self, *, reasoning_config: dict | None = None, **context: Any

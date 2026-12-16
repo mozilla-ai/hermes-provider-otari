@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -31,6 +33,27 @@ class RegistrationTest(unittest.TestCase):
     def test_leaves_models_to_the_live_catalog(self):
         self.assertEqual(self.profile.fallback_models, ())
         self.assertEqual(self.profile.default_aux_model, "")
+
+
+class SelectionTest(unittest.TestCase):
+    def fetch(self, live, selection):
+        _, registered = load_plugin()
+        profile = registered["otari"]
+        with patch.dict(os.environ, {"OTARI_MODELS": selection}), patch.object(
+            type(profile).__base__, "fetch_models", create=True, return_value=live
+        ) as fetch:
+            result = profile.fetch_models(api_key="fixture", base_url="https://gateway.example", timeout=3)
+            fetch.assert_called_once_with(api_key="fixture", base_url="https://gateway.example", timeout=3)
+            return result
+
+    def test_intersects_the_live_catalog_in_user_order(self):
+        self.assertEqual(self.fetch(["a", "b", "c"], " c,revoked, a,c"), ["c", "a"])
+        self.assertEqual(self.fetch(["a"], "revoked"), [])
+
+    def test_preserves_normal_discovery_and_failures(self):
+        self.assertEqual(self.fetch(["a", "b"], ""), ["a", "b"])
+        self.assertEqual(self.fetch([], "a"), [])
+        self.assertIsNone(self.fetch(None, "a"))
 
 
 class ReasoningTest(unittest.TestCase):
